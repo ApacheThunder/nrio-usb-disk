@@ -17,14 +17,22 @@ extern uint32_t dcd_read_chip_id(void);
 
 static int bg;
 
+DTCM_DATA volatile u16 read_activity_value = 0;
+DTCM_DATA volatile u16 write_activity_value = 0;
+
 ITCM_CODE void ui_toggle_blink_activity(void) {
-    topConsole.fontBgMap[(23 * 32) + 30] ^= 0xA000;
+	read_activity_value ^= 0xA000;
 }
 
 ITCM_CODE void ui_toggle_blink_write_activity(void) {
-    topConsole.fontBgMap[(23 * 32) + 29] ^= 0x9000;
+	write_activity_value ^= 0x9000;
 }
 
+
+void vblankHandler (void) {
+	topConsole.fontBgMap[(23 * 32) + 30] = read_activity_value;
+	topConsole.fontBgMap[(23 * 32) + 29] = write_activity_value;
+}
 
 void ui_init(void) {
     videoSetMode(MODE_4_2D);
@@ -92,6 +100,13 @@ void ui_init(void) {
     for (int i = 0; i < 8; i++) {
         topConsole.fontBgMap[(23 * 32) + 24 + i] = ((uint8_t) '*') + topConsole.fontCharOffset - topConsole.font.asciiOffset;
     }
+	
+	read_activity_value = topConsole.fontBgMap[(23 * 32) + 30];
+	write_activity_value = topConsole.fontBgMap[(23 * 32) + 29];
+	
+	// Enable vblank handler
+	irqSet(IRQ_VBLANK, vblankHandler);
+	irqEnable(IRQ_VBLANK);
 }
 
 void ui_show_chip_id(void) {

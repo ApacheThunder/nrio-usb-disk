@@ -34,15 +34,14 @@ DTCM_DATA static bool errata_last_sector = false;
 // Initialize DLDI driver.
 ITCM_CODE bool msc_dldi_initialize(void) {
   const DISC_INTERFACE *io = dldiGetInternal();
-  if (!io->startup())
-    return false;
-  if (!io->isInserted())
+  if (!io->startup() || !io->isInserted())
     return false;
 
   // Some cartridges crash upon trying to access the final sector.
   if (
     !memcmp(&io->ioType, "SG3D", 4) /* TODO: Verify */
     || !memcmp(&io->ioType, "R4TF", 4)
+	|| !memcmp(&io->ioType, "EZ5N", 4)
   ) {
     printf(UI_COLOR_WARNING "Enabled workaround for last sector access bug.\n");
     errata_last_sector = true;
