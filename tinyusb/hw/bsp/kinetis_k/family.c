@@ -23,6 +23,10 @@
  * THE SOFTWARE.
  */
 
+/* metadata:
+   manufacturer: NXP
+*/
+
 #include "bsp/board_api.h"
 #include "board.h"
 #include "fsl_device_registers.h"
@@ -155,6 +159,7 @@ TU_ATTR_UNUSED void _start(void) {
 
 #ifdef __clang__
 void	_exit (int __status) {
+  (void) __status;
   while (1) {}
 }
 #endif

@@ -10,8 +10,22 @@ if (NOT DEFINED CMAKE_ASM_COMPILER)
   set(CMAKE_ASM_COMPILER "iasmarm")
 endif()
 
-set(CMAKE_SIZE "size" CACHE FILEPATH "")
-set(CMAKE_OBJCOPY "ielftool" CACHE FILEPATH "")
-set(CMAKE_OBJDUMP "iefdumparm" CACHE FILEPATH "")
+find_program(CMAKE_SIZE size)
+find_program(CMAKE_OBJCOPY ielftool)
+find_program(CMAKE_OBJDUMP iefdumparm)
+
+find_program(CMAKE_IAR_CSTAT icstat)
+find_program(CMAKE_IAR_CHECKS ichecks)
+find_program(CMAKE_IAR_REPORT ireport)
+
+if (IAR_CSTAT)
+cmake_minimum_required(VERSION 4.1)
+set(CMAKE_C_ICSTAT ${CMAKE_IAR_CSTAT}
+  --checks=${CMAKE_CURRENT_LIST_DIR}/cstat_sel_checks.txt
+  --db=${CMAKE_BINARY_DIR}/cstat.db
+  --sarif_dir=${CMAKE_BINARY_DIR}/cstat_sarif
+  --exclude ${TOP}/hw/mcu --exclude ${TOP}/lib
+  )
+endif ()
 
 include(${CMAKE_CURRENT_LIST_DIR}/common.cmake)

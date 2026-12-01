@@ -23,6 +23,10 @@
  *
  */
 
+/* metadata:
+   manufacturer: Microchip
+*/
+
 #include "sam.h"
 
 // Suppress warning caused by mcu driver
@@ -150,6 +154,7 @@ uint32_t board_millis(void) {
 
 // Required by __libc_init_array in startup code if we are compiling using
 // -nostdlib/-nostartfiles.
+void _init(void);
 void _init(void) {
 
 }
