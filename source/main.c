@@ -35,6 +35,10 @@
 #include "msc.h"
 #include "ui.h"
 
+#ifdef NRIO_ONLY
+extern bool ejected;
+#endif
+
 static void wait_for_key(uint16_t mask) {
   while (1) {
     cothread_yield_irq(IRQ_VBLANK);
@@ -57,7 +61,9 @@ int tud_idle() {
 
 	while (1) {
 		tud_task();
-	
+#ifdef NRIO_ONLY
+		if (ejected)break;
+#endif
 		scanKeys();
 		if (keysDown() & KEY_START)
 			break;
@@ -77,6 +83,9 @@ int tud_idle() {
 	return 0;
 }
 
+
+
+
 // Invoked when device is mounted
 void tud_mount_cb(void) {
   fifoSendValue32(FIFO_PM, PM_REQ_SLEEP_DISABLE);
@@ -85,8 +94,8 @@ void tud_mount_cb(void) {
 
 // Invoked when device is unmounted
 void tud_umount_cb(void) {
-  printf(UI_COLOR_INFO "Device disconnected.\n");
-  fifoSendValue32(FIFO_PM, PM_REQ_SLEEP_ENABLE);
+	printf(UI_COLOR_INFO "Device disconnected.\n");
+	fifoSendValue32(FIFO_PM, PM_REQ_SLEEP_ENABLE);
 }
 
 // Invoked when usb bus is suspended

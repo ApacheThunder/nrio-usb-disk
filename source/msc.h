@@ -26,7 +26,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#ifdef NRIO_ONLY
 ITCM_CODE bool msc_dldi_initialize(void);
+#else
+bool msc_dldi_initialize(void);
+#endif
+	
 
 #endif /* _MSC_H_ */
 
