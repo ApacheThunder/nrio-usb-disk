@@ -62,7 +62,10 @@ int tud_idle() {
 	while (1) {
 		tud_task();
 #ifdef NRIO_ONLY
-		if (ejected)break;
+		if (ejected) {
+			for (int i = 0; i < 60; i++)swiWaitForVBlank();
+			break;
+		}
 #endif
 		scanKeys();
 		if (keysDown() & KEY_START)
