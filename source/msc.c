@@ -29,55 +29,68 @@
 #include "ui.h"
 
 #ifdef NRIO_ONLY
-	#include "nrio/dldi/iointerface.h"
+	#include "nrio/io_nrio.h"
 #else
-	#define DLDI_TYPE_R4TF 0x46543452
-	#define DLDI_TYPE_EZ5N 0x4E355A45
-	// TODO: Verify if affected by final sector crash bug.
-	#define DLDI_TYPE_SG3D 0x44334753
-	#define DLDI_TYPE_M3DS 0x5344334D
-	// #define DLDI_TYPE_DSGB 0x42475344
-	#define DLDI_TYPE_SCSD 0x44534353
-	#define DLDI_TYPE_TTIO 0x4F495454
+	#ifdef DSPICO_ONLY	
+		#include "dspico/io_dspico.h"
+		#include "dspico/io_dspico_interface.h"
+	#else
+		#define DLDI_TYPE_R4TF 0x46543452
+		#define DLDI_TYPE_EZ5N 0x4E355A45
+		// TODO: Verify if affected by final sector crash bug.
+		#define DLDI_TYPE_SG3D 0x44334753
+		#define DLDI_TYPE_M3DS 0x5344334D
+		// #define DLDI_TYPE_DSGB 0x42475344
+		#define DLDI_TYPE_SCSD 0x44534353
+		#define DLDI_TYPE_TTIO 0x4F495454
+	#endif
 #endif
 
 DTCM_DATA bool ejected = false;
 
 static bool errata_last_sector = false;
 
+
 #ifdef NRIO_ONLY
 	DTCM_DATA const DISC_INTERFACE *storage_io;
 #else
-	const DISC_INTERFACE *storage_io;
+	#ifdef DSPICO_ONLY
+		DTCM_DATA const DISC_INTERFACE *storage_io;
+	#else
+		const DISC_INTERFACE *storage_io;
+	#endif
 #endif
+
+
+
 
 // Initialize DLDI driver.
-#ifdef NRIO_ONLY
-ITCM_CODE bool msc_dldi_initialize(void) {
-#else
 bool msc_dldi_initialize(void) {
-#endif
-
 	sysSetCardOwner(BUS_OWNER_ARM9);
 	
 #ifdef NRIO_ONLY
 	storage_io = &io_nrio_;
 #else
-	storage_io = dldiGetInternal();
+	#ifdef DSPICO_ONLY
+		storage_io = &io_dspico_;
+	#else
+		storage_io = dldiGetInternal();
+	#endif
 #endif
 		
 	if (!storage_io->startup() || !storage_io->isInserted())return false;
 
 	// Some cartridges crash upon trying to access the final sector.
 #ifndef NRIO_ONLY
-	if (storage_io->ioType == DLDI_TYPE_R4TF || storage_io->ioType == DLDI_TYPE_EZ5N ||
-		storage_io->ioType == DLDI_TYPE_SG3D ||	storage_io->ioType == DLDI_TYPE_M3DS ||
-		storage_io->ioType == DLDI_TYPE_SCSD ||	storage_io->ioType == DLDI_TYPE_TTIO) {
-		printf(UI_COLOR_WARNING "Enabled workaround for last sector access bug.\n");
-		errata_last_sector = true;
-	}
+	#ifndef DSPICO_ONLY
+			if (storage_io->ioType == DLDI_TYPE_R4TF || storage_io->ioType == DLDI_TYPE_EZ5N ||
+			storage_io->ioType == DLDI_TYPE_SG3D ||	storage_io->ioType == DLDI_TYPE_M3DS ||
+			storage_io->ioType == DLDI_TYPE_SCSD ||	storage_io->ioType == DLDI_TYPE_TTIO) {
+				printf(UI_COLOR_WARNING "Enabled workaround for last sector access bug.\n");
+				errata_last_sector = true;
+			}
+	#endif
 #endif
-	  
 	return true;
 }
 
@@ -101,12 +114,22 @@ uint32_t tud_msc_inquiry2_cb(uint8_t lun, scsi_inquiry_resp_t* inquiry_resp, uin
   
   strncpy((char*) inquiry_resp->product_rev, rev, 4);
 #else
-  int name_len = strlen(io_dldi_data->friendlyName);
-  if (name_len > 16) name_len = 16;
-  memcpy(inquiry_resp->product_id, io_dldi_data->friendlyName, name_len);
-  if (name_len < 16) inquiry_resp->product_id[name_len] = 0;
-
-  strncpy((char*) inquiry_resp->product_rev, rev, 4);
+  #ifdef DSPICO_ONLY
+    const char pid[] = "PICO FLASH DISK";
+  
+    int name_len = strlen(pid);
+    if (name_len > 16) name_len = 16;
+    memcpy(inquiry_resp->product_id, pid, name_len);
+    if (name_len < 16) inquiry_resp->product_id[name_len] = 0;
+    strncpy((char*) inquiry_resp->product_rev, rev, 4);
+  #else
+	int name_len = strlen(io_dldi_data->friendlyName);
+    if (name_len > 16) name_len = 16;
+    memcpy(inquiry_resp->product_id, io_dldi_data->friendlyName, name_len);
+    if (name_len < 16) inquiry_resp->product_id[name_len] = 0;
+    
+    strncpy((char*) inquiry_resp->product_rev, rev, 4);  
+  #endif
 #endif
   return sizeof(scsi_inquiry_resp_t); // 36 bytes
 }

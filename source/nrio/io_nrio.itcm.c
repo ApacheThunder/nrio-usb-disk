@@ -1,38 +1,38 @@
-#include "../ftl/state.h"
-#include "../ftl/ftl.h"
-#include "../ftl/geometry.h"
+#include "ftl/state.h"
+#include "ftl/ftl.h"
+#include "ftl/geometry.h"
 
 
 enum { SECTOR_SHIFT = 9 };
 
 /* Presence and status callbacks do not probe the bus. Startup validates
  * the cart, and I/O reports failure if the mounted driver loses access. */
-ITCM_CODE bool DLDI_IsInserted(void)
+bool NRIO_IsInserted(void)
 {
     return true;
 }
 
-ITCM_CODE bool DLDI_ClearStatus(void)
+bool NRIO_ClearStatus(void)
 {
     return true;
 }
 
 /* Invalidate the mount. This callback does not issue NAND commands. */
-ITCM_CODE bool DLDI_Shutdown(void)
+bool NRIO_Shutdown(void)
 {
     nrio_sector_capacity = 0;
     return true;
 }
 
 /* The host passes 512-byte LBAs. Validate before converting to FTL byte units. */
-ITCM_CODE bool DLDI_WriteSectors(u32 sector, u32 count, const void *buffer)
+bool NRIO_WriteSectors(u32 sector, u32 count, const void *buffer)
 {
     u32 offset, bytes;
     return buffer && nrio_byte_range(sector, count, nrio_sector_capacity, &offset, &bytes) &&
            nrio_ftl_write(offset, buffer, bytes);
 }
 
-ITCM_CODE bool DLDI_ReadSectors(u32 sector, u32 count, void *buffer)
+bool DLDI_ReadSectors(u32 sector, u32 count, void *buffer)
 {
     u32 offset, bytes;
     if (!buffer || !nrio_byte_range(sector, count, nrio_sector_capacity, &offset, &bytes)) return false;
@@ -52,7 +52,7 @@ ITCM_CODE bool DLDI_ReadSectors(u32 sector, u32 count, void *buffer)
 
 // extern u32 __bss_start[], __bss_end[];
 
-ITCM_CODE bool DLDI_Startup(void)
+bool NRIO_Startup(void)
 {
     // A fresh mount must not reuse mapping or pending-write state from
     // an earlier session in the same process.
@@ -60,3 +60,4 @@ ITCM_CODE bool DLDI_Startup(void)
         *p = 0;*/
     return nrio_ftl_init(0);
 }
+

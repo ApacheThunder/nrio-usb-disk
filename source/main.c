@@ -30,6 +30,11 @@
 #include <nds.h>
 #include <nds/arm9/dldi.h>
 
+#ifdef DSPICOHAXXSTATION
+	#include "dspico/card.h"
+	#define CARD_R  (0 << 30)
+#endif
+
 #include "tusb.h"
 
 #include "msc.h"
@@ -122,6 +127,33 @@ size_t board_get_unique_id(uint8_t id[], size_t max_len) {
   return 8;
 }
 
+
+
+#ifdef DSPICOHAXXSTATION
+ITCM_CODE void picoInit(bool irq) {
+	
+	sysSetCardOwner(BUS_OWNER_ARM9);
+		
+    *(vu64*)REG_CARD_COMMAND = __builtin_bswap64(0xFC00000000000000ull);
+    
+    REG_AUXSPICNT = (REG_AUXSPICNT & ~(CARD_SPI_ENABLE | MCCNT0_ROM_XFER_IRQ)) | MCCNT0_MODE_ROM | (irq ? MCCNT0_ROM_XFER_IRQ : 0) | CARD_ENABLE;
+    REG_ROMCTRL = (CARD_ACTIVATE | (CARD_R | CARD_nRESET | CARD_CLK_SLOW | MCCNT1_LEN_0 | CARD_SEC_CMD |
+                                    CARD_DELAY2(0) | CARD_SEC_EN | CARD_DELAY1(24)));
+    
+    while(REG_ROMCTRL & CARD_BUSY)swiWaitForVBlank();
+        
+    // Init scrambler with 0 key. Required for DSPico DLDI init to work externally.
+    REG_ROMCTRL = 0;
+    REG_CARD_1B0 = 0;
+    REG_CARD_1B4 = 0;
+    REG_CARD_1B8 = 0;
+    REG_CARD_1BA = 0;
+    REG_ROMCTRL = CARD_nRESET | CARD_SEC_SEED | CARD_SEC_EN | CARD_SEC_DAT;
+}
+#endif
+
+
+
 int main(void) {
   defaultExceptionHandler();
   powerOff(POWER_3D_CORE | POWER_MATRIX);
@@ -145,6 +177,10 @@ int main(void) {
     printf(UI_COLOR_ERROR "Could not initialize USB!\n");
     exit_to_loader();
   }
+
+#ifdef DSPICOHAXXSTATION
+  picoInit(false);
+#endif
 
   if (!msc_dldi_initialize()) {
     printf(UI_COLOR_ERROR "Could not initialize DLDI!\n");

@@ -59,7 +59,11 @@ void ui_init(void) {
 #ifdef NRIO_ONLY
     printf("\x1b[37;0m%s", "Integrated NRIO Driver");
 #else
-    printf("\x1b[37;0m%s", io_dldi_data->friendlyName);
+	#ifdef DSPICO_ONLY
+		printf("\x1b[37;0m%s", "Integrated DSPICO Driver");
+	#else
+		printf("\x1b[37;0m%s", io_dldi_data->friendlyName);
+	#endif
 #endif
 
     consoleSelect(&bottomConsole);

@@ -141,22 +141,23 @@ INCLUDEFLAGS	:= $(foreach path,$(INCLUDEDIRS),-I$(path)) \
 LIBDIRSFLAGS	:= $(foreach path,$(LIBDIRS),-L$(path)/lib)
 
 ASFLAGS		+= -x assembler-with-cpp $(INCLUDEFLAGS) $(DEFINES) \
-		   $(ARCH) -ffunction-sections -fdata-sections \
-		   -specs=$(SPECS)
+			$(ARCH) -ffunction-sections -fdata-sections \
+			-specs=$(SPECS)
 
 CFLAGS		+= -std=gnu23 $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
-		   $(ARCH) -O2 -ffunction-sections -fdata-sections \
-		   -specs=$(SPECS)
+			$(ARCH) -O2 -ffunction-sections -fdata-sections \
+			-specs=$(SPECS)
 
 #		   -DNRIO_ONLY \
+#		   -DDSPICO_ONLY -DSPICOHAXXSTATION \
 
 CXXFLAGS	+= -std=gnu++20 $(WARNFLAGS) $(INCLUDEFLAGS) $(DEFINES) \
-		   $(ARCH) -O2 -ffunction-sections -fdata-sections \
-		   -fno-exceptions -fno-rtti \
-		   -specs=$(SPECS)
+			$(ARCH) -O2 -ffunction-sections -fdata-sections \
+			-fno-exceptions -fno-rtti \
+			-specs=$(SPECS)
 
 LDFLAGS		:= $(ARCH) $(LIBDIRSFLAGS) -Wl,-Map,$(MAP) $(DEFINES) \
-		   -Wl,--start-group $(LIBS) -Wl,--end-group -specs=$(SPECS)
+			-Wl,--start-group $(LIBS) -Wl,--end-group -specs=$(SPECS)
 
 ifeq ($(LTO),1)
 CFLAGS		+= -flto
